@@ -24,10 +24,10 @@
     ],
     "paths": {
       "@zakisheriff/liquid-glass": [
-        "../node_modules/liquid-glass-release"
+        "../src/index.ts"
       ],
       "@zakisheriff/liquid-glass/styles.css": [
-        "../node_modules/liquid-glass-release/dist/index.css"
+        "../src/styles/base.css"
       ],
       "@/*": [
         "./*"
