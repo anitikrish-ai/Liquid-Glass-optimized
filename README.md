@@ -547,13 +547,27 @@ How the engine keeps cost down:
 - **Resize.** While a box is being resized the existing field is stretched to follow it (within 0.6x to 1.7x), and the real bake runs once the size settles. A result that arrives after a newer size is discarded.
 - **Mirror (Safari, Firefox, copy lenses).** The copy is updated from what changed: only mutated nodes are compared, and a resting lens runs no frames at all.
 - One shared `IntersectionObserver` and `ResizeObserver` serve all glass. Springs share one animation loop that stops when they settle.
-- Refraction pauses while the page scrolls and for glass off screen; blur and the rim carry the look in motion.
+- Glass off screen skips refraction, and quality adapts to measured frame times (see Quality).
 
 ### Quality
 
-`setGlassQuality('auto' | 'high' | 'low')` is unchanged. `auto` picks from the device and the first scrolls; `high` always refracts resting surfaces; `low` keeps blur and rim on resting surfaces while lenses still bend when held.
+The engine runs at one of three levels and moves between them from measured frame times:
 
-Internally the bake resolution has three tiers (high, mid, low) chosen from cores, memory, data-saver, how many glass elements the page holds (over 40 steps down one tier) and measured frame pressure. `high` samples like the original engine (up to 2 samples per CSS px, 1M samples per image); `mid` and `low` cap at 1.5 / 500k and 1 / 250k. A pinned quality wins.
+| Level | What refracts |
+| --- | --- |
+| `high` | Everything, including while the page scrolls. |
+| `mid` | Resting surfaces, within an area budget of 1.4M on-screen px² (smallest first, so controls keep the effect and big panels give it up first). Refraction pauses while the page scrolls. |
+| `low` | Resting surfaces keep blur and rim only. Lenses (switch, slider, tab bar, segmented) still bend while held. |
+
+Glass well off screen always skips refraction.
+
+- **Start:** a capable device starts at `high`. A device reporting 4 or fewer cores or 4 GB or less memory starts at `mid` and can rise to `high` once it proves it has headroom. A device reporting 2 or fewer cores, 2 GB or less memory, or data saver starts at `mid` and never goes above it.
+- **Measuring** happens only while something is going on (a scroll, a press or drag, the first seconds after load), so an idle page costs nothing. A burst where a quarter of the frames take longer than 25 ms steps the level down one, with a 2.5 s cooldown.
+- **Recovery:** three clean bursts in a row, and at least 10 s since the last change, step it back up one level. A step up that is undone within 6 s doubles the wait before the next try (up to 5 minutes).
+
+`setGlassQuality('high' | 'low')` pins a level and turns measuring off (`high` then also refracts while scrolling). `setGlassQuality('auto')` hands control back. `getGlassStats().quality` reports the current level.
+
+Bake resolution follows the level: `high` samples like the original engine (up to 2 samples per CSS px and 1M samples per image), `mid` up to 1.5 and 500k, `low` up to 1 and 250k. A page holding more than 40 glass elements bakes one step coarser. This changes the resolution of glass baked from then on, not the look.
 
 ### Diagnostics
 
@@ -625,8 +639,9 @@ Background lines and shapes curl around rounded corners as they cross the rim. O
 ## Troubleshooting
 
 - **No visible bending on cards or sheets:** they are frosted (`--lg-panel-blur`, `--lg-panel-fill`). Use `variant="clear"` or lower those variables.
-- **Refraction missing on a laptop or phone:** with `auto`, devices reporting 4 or fewer cores or 4 GB or less memory start in `low`, where resting surfaces keep blur and rim only. Call `setGlassQuality('high')` to force it.
-- **Refraction missing while scrolling:** it pauses on purpose and returns when scrolling stops.
+- **Refraction missing on some surfaces:** at `mid` the biggest panels give up refraction first once the on-screen area passes the budget, and at `low` all resting surfaces keep only blur and rim. Check `getGlassStats().quality`. If the page is smooth on your devices, call `setGlassQuality('high')`.
+- **Refraction pauses while scrolling:** that happens at `mid` and `low` only. At `high` it stays on.
+- **Safari and Firefox:** only lenses (switch, slider, tab bar, segmented) refract. Buttons, cards and bars over arbitrary page content cannot bend what is behind them there, because those browsers do not run SVG filters inside `backdrop-filter`; they get blur, material and the rim.
 - **Unstyled glass:** import `@zakisheriff/liquid-glass/styles.css` once.
 - **Checking resource use:** call `getGlassStats()`; `filters` should stay bounded as glass resizes.
 

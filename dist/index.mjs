@@ -610,113 +610,185 @@ function watchResize(element, callback) {
 }
 
 // src/engine/quality.ts
+var LEVELS = ["low", "mid", "high"];
+var rank = (level2) => LEVELS.indexOf(level2);
+var SLOW = 25;
+var STEP_DOWN = 0.25;
+var CLEAN = 0.04;
+var MIN_FRAMES = 20;
+var MAX_BURST = 2500;
+var COOLDOWN = 2500;
+var FIRST_RISE = 1e4;
+var MAX_RISE = 3e5;
+var MID_BUDGET = 14e5;
 var started = false;
 var pinned = "auto";
-var probing = false;
+var level = "high";
+var ceiling = "high";
 var crowd = 0;
-var pressure = false;
+var changedAt = 0;
+var risenAt = 0;
+var riseWait = FIRST_RISE;
+var clean = 0;
 var root = () => document.documentElement;
-function apply(level) {
-  if (root().getAttribute("data-lg-quality") !== level) root().setAttribute("data-lg-quality", level);
+function apply(next) {
+  level = next;
+  if (typeof document === "undefined") return;
+  if (root().getAttribute("data-lg-quality") !== next) root().setAttribute("data-lg-quality", next);
+  rebudget();
 }
-function guess() {
+function capability() {
+  if (typeof navigator === "undefined") return { start: "high", ceiling: "high" };
   const nav = navigator;
-  if (typeof nav.deviceMemory === "number" && nav.deviceMemory <= 4) return "low";
-  if (typeof nav.hardwareConcurrency === "number" && nav.hardwareConcurrency <= 4) return "low";
-  return "high";
+  const memory = nav.deviceMemory;
+  const cores = nav.hardwareConcurrency;
+  const weak = typeof memory === "number" && memory <= 2 || typeof cores === "number" && cores <= 2 || !!nav.connection?.saveData;
+  if (weak) return { start: "mid", ceiling: "mid" };
+  const modest = typeof memory === "number" && memory <= 4 || typeof cores === "number" && cores <= 4;
+  return { start: modest ? "mid" : "high", ceiling: "high" };
 }
-function probe() {
-  if (probing || pinned !== "auto" || root().getAttribute("data-lg-quality") === "low") return;
-  probing = true;
-  const gaps = [];
-  let last2 = 0;
-  let frame2 = 0;
-  const end = performance.now() + 2e3;
+var burst = null;
+function watch(why) {
+  if (burst || pinned !== "auto" || typeof requestAnimationFrame !== "function") return;
+  const b = { frames: 0, slow: 0, last: 0, raf: 0, began: performance.now(), why };
+  burst = b;
   const step2 = (now) => {
-    if (last2) gaps.push(now - last2);
-    last2 = now;
-    if (now < end && gaps.length < 120) {
-      frame2 = requestAnimationFrame(step2);
-      return;
+    if (burst !== b) return;
+    if (b.last) {
+      b.frames++;
+      if (now - b.last > SLOW) b.slow++;
     }
-    probing = false;
-    if (gaps.length < 20 || pinned !== "auto") return;
-    const slow = gaps.filter((gap) => gap > 26).length / gaps.length;
-    if (slow > 0.2) {
-      pressure = true;
-      apply("low");
-    }
+    b.last = now;
+    if (now - b.began > MAX_BURST) return finish();
+    b.raf = requestAnimationFrame(step2);
   };
-  frame2 = requestAnimationFrame(step2);
-  void frame2;
+  b.raf = requestAnimationFrame(step2);
 }
-function watchScroll() {
+function finish() {
+  const b = burst;
+  burst = null;
+  if (!b) return;
+  cancelAnimationFrame(b.raf);
+  if (pinned !== "auto" || b.frames < MIN_FRAMES) return;
+  const now = performance.now();
+  const share = b.slow / b.frames;
+  if (share > STEP_DOWN) {
+    clean = 0;
+    if (level !== "low" && now - changedAt > COOLDOWN) {
+      if (now - risenAt < 6e3) riseWait = Math.min(MAX_RISE, riseWait * 2);
+      changedAt = now;
+      apply(LEVELS[rank(level) - 1]);
+    }
+  } else if (share < CLEAN) {
+    clean++;
+    if (clean >= 3 && rank(level) < rank(ceiling) && now - changedAt > riseWait) {
+      clean = 0;
+      changedAt = risenAt = now;
+      apply(LEVELS[rank(level) + 1]);
+    }
+  } else clean = 0;
+}
+function watchActivity() {
   let timer = 0;
-  let probes = 0;
   const settle = () => {
     timer = 0;
     root().removeAttribute("data-lg-scrolling");
+    finish();
   };
   const onScroll = () => {
     if (!timer) {
       root().setAttribute("data-lg-scrolling", "");
-      if (probes < 2) {
-        probes++;
-        probe();
-      }
-    } else {
-      clearTimeout(timer);
-    }
+      watch("scroll");
+    } else clearTimeout(timer);
     timer = window.setTimeout(settle, 140);
   };
   document.addEventListener("scroll", onScroll, { capture: true, passive: true });
+  const press = () => watch("press");
+  const release = () => {
+    if (burst?.why === "press") finish();
+  };
+  document.addEventListener("pointerdown", press, { capture: true, passive: true });
+  document.addEventListener("pointerup", release, { capture: true, passive: true });
+  document.addEventListener("pointercancel", release, { capture: true, passive: true });
 }
 function start() {
   if (started || typeof window === "undefined") return;
   started = true;
-  apply(pinned === "auto" ? guess() : pinned);
-  watchScroll();
+  const device = capability();
+  ceiling = device.ceiling;
+  apply(pinned === "auto" ? device.start : pinned);
+  watchActivity();
+  if (pinned === "auto") watch("load");
+}
+var governed = /* @__PURE__ */ new Set();
+var onscreen = /* @__PURE__ */ new Set();
+var budgetTimer = 0;
+function rebudget() {
+  if (typeof window === "undefined") return;
+  clearTimeout(budgetTimer);
+  budgetTimer = window.setTimeout(() => {
+    if (level !== "mid") {
+      governed.forEach((element) => element.removeAttribute("data-lg-over"));
+      return;
+    }
+    const sized = [...onscreen].filter((element) => element.getAttribute("data-lg-refract") === "surface").map((element) => ({ element, area: element.offsetWidth * element.offsetHeight })).sort((a, b) => a.area - b.area);
+    let used = 0;
+    const keep = /* @__PURE__ */ new Set();
+    for (const { element, area } of sized) {
+      used += area;
+      if (used <= MID_BUDGET) keep.add(element);
+    }
+    governed.forEach((element) => {
+      const over = element.getAttribute("data-lg-refract") === "surface" && onscreen.has(element) && !keep.has(element);
+      if (over) element.setAttribute("data-lg-over", "");
+      else element.removeAttribute("data-lg-over");
+    });
+  }, 150);
 }
 function governRefraction(element) {
   start();
   crowd++;
+  governed.add(element);
   const unwatch = watchVisible(element, "25% 0px", (visible) => {
-    if (visible) element.removeAttribute("data-lg-offscreen");
-    else element.setAttribute("data-lg-offscreen", "");
+    if (visible) {
+      element.removeAttribute("data-lg-offscreen");
+      onscreen.add(element);
+    } else {
+      element.setAttribute("data-lg-offscreen", "");
+      onscreen.delete(element);
+    }
+    rebudget();
   });
   return () => {
     crowd--;
     unwatch();
+    governed.delete(element);
+    onscreen.delete(element);
     element.removeAttribute("data-lg-offscreen");
+    element.removeAttribute("data-lg-over");
   };
-}
-function capability() {
-  if (typeof navigator === "undefined") return "high";
-  const nav = navigator;
-  let score = 2;
-  if (typeof nav.deviceMemory === "number") score = Math.min(score, nav.deviceMemory <= 2 ? 0 : nav.deviceMemory <= 4 ? 1 : 2);
-  if (typeof nav.hardwareConcurrency === "number") score = Math.min(score, nav.hardwareConcurrency <= 2 ? 0 : nav.hardwareConcurrency <= 4 ? 1 : 2);
-  if (nav.connection?.saveData) score = Math.min(score, 1);
-  return score === 0 ? "low" : score === 1 ? "mid" : "high";
-}
-var rank = { high: 2, mid: 1, low: 0 };
-var ladder = ["low", "mid", "high"];
-function tier() {
-  if (pinned !== "auto") return pinned;
-  let level = rank[capability()];
-  if (crowd > 40) level -= 1;
-  if (pressure) level -= 1;
-  return ladder[Math.max(0, level)];
-}
-function bakeLimits() {
-  const t = tier();
-  return t === "high" ? { density: 2, samples: 1e6 } : t === "mid" ? { density: 1.5, samples: 5e5 } : { density: 1, samples: 25e4 };
 }
 function setGlassQuality(quality) {
   pinned = quality;
   if (typeof window === "undefined") return;
   if (!started) start();
-  apply(quality === "auto" ? guess() : quality);
+  burst && cancelAnimationFrame(burst.raf);
+  burst = null;
+  clean = 0;
+  riseWait = FIRST_RISE;
+  if (quality === "auto") {
+    const device = capability();
+    ceiling = device.ceiling;
+    changedAt = performance.now();
+    apply(device.start);
+  } else apply(quality);
+}
+function glassLevel() {
+  return level;
+}
+function bakeLimits() {
+  const stepped = crowd > 40 ? LEVELS[Math.max(0, rank(level) - 1)] : level;
+  return stepped === "high" ? { density: 2, samples: 1e6 } : stepped === "mid" ? { density: 1.5, samples: 5e5 } : { density: 1, samples: 25e4 };
 }
 
 // src/engine/optics.ts
@@ -1101,7 +1173,7 @@ var glass = new Leased({ idleEntries: 48, idleBytes: 6 * 1024 * 1024, settleAfte
 var images = new ImageCache(8 * 1024 * 1024, (value) => typeof value === "string" ? value.length : value.url.length);
 var counter = 0;
 function glassStats() {
-  return { glass: glass.stats(), images: images.stats(), filters: liveDefs(), queued: soon.length + later.length, encoding };
+  return { quality: glassLevel(), glass: glass.stats(), images: images.stats(), filters: liveDefs(), queued: soon.length + later.length, encoding };
 }
 function encode(canvas) {
   return new Promise((done) => {
@@ -1363,13 +1435,13 @@ function whenBaked(timeout = 160) {
   return new Promise((resolve2) => {
     if (quiet()) return resolve2();
     let done = false;
-    const finish = () => {
+    const finish2 = () => {
       if (done) return;
       done = true;
       resolve2();
     };
-    settled.push(finish);
-    setTimeout(finish, timeout);
+    settled.push(finish2);
+    setTimeout(finish2, timeout);
   });
 }
 function pump() {
@@ -1626,12 +1698,12 @@ var GlassButton = React.forwardRef(
   }, forwardedRef) => {
     const ref = useRef(null);
     useImperativeHandle(forwardedRef, () => ref.current);
-    const level = Math.max(1, Math.min(10, intensity));
+    const level2 = Math.max(1, Math.min(10, intensity));
     const height = size === "sm" ? 36 : size === "lg" ? 52 : 44;
     usePress(ref, { disabled: rest.disabled });
     useRefraction(ref, {
       kind: "surface",
-      strength: level / 5,
+      strength: level2 / 5,
       bezel: Math.min(height * 0.36, 22) * Math.max(0.5, thickness)
     });
     const iconOnly = icon != null && (children == null || children === false);
@@ -2459,7 +2531,7 @@ function useLensTrack(refs, options) {
         haptic();
       }
     };
-    const finish = (event, commit) => {
+    const finish2 = (event, commit) => {
       if (event.pointerId !== gesture?.id) return;
       const { moved, box, startedAt } = gesture;
       const at = moved ? position(event.clientX) : gesture.anchor;
@@ -2489,8 +2561,8 @@ function useLensTrack(refs, options) {
         x.set(current * slot);
       }
     };
-    const onUp = (event) => finish(event, true);
-    const onCancel = (event) => finish(event, false);
+    const onUp = (event) => finish2(event, true);
+    const onCancel = (event) => finish2(event, false);
     const onBlur = () => {
       clearTimeout(dropTimer);
       if (!gesture) {
@@ -3257,14 +3329,14 @@ function GlassFilterSVG() {
       style: { position: "absolute", pointerEvents: "none" },
       "aria-hidden": "true",
       children: /* @__PURE__ */ jsx12("defs", { children: Array.from({ length: 10 }, (_, i) => {
-        const level = i + 1;
-        const scale = level * 2;
-        const freq1 = 0.012 + level * 1e-3;
-        const freq2 = 0.01 + level * 8e-4;
+        const level2 = i + 1;
+        const scale = level2 * 2;
+        const freq1 = 0.012 + level2 * 1e-3;
+        const freq2 = 0.01 + level2 * 8e-4;
         return /* @__PURE__ */ jsxs10(
           "filter",
           {
-            id: `liquid-glass-refract-${level}`,
+            id: `liquid-glass-refract-${level2}`,
             x: "-10%",
             y: "-10%",
             width: "120%",
@@ -3293,7 +3365,7 @@ function GlassFilterSVG() {
               )
             ]
           },
-          level
+          level2
         );
       }) })
     }

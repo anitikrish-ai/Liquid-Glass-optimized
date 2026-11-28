@@ -24,29 +24,28 @@ export const COMPONENTS = [
   { name: 'GlassSheet', description: 'A bottom sheet with a spring entrance and drag-to-dismiss. With detents it opens at half height and expands to full screen. Pass a container element to keep it inside an app preview.', props: "open, onClose, detents: ['medium', 'large'], container, children" },
 ];
 
-/** Measured on the full demo page (99 glass elements) in Chromium. */
+/** Sizes are gzipped build output (dist/index.mjs and dist/index.css). */
 export const PERFORMANCE = {
-  js: '≈31 KB',
-  css: '≈5.5 KB',
+  js: '≈33 KB',
+  css: '≈5.8 KB',
   points: [
     'No runtime dependencies. React and React DOM are the only peers.',
-    'Refraction maps are computed once per glass size, cached and shared, then drawn by the browser. Nothing is recalculated while you scroll.',
+    'Refraction maps are built from one corner patch, shared between glass with the same optics, and kept in a bounded cache whose unused SVG filters are removed. Nothing is recalculated while you scroll.',
     'Springs run on one shared animation frame loop and stop when they settle.',
     'Lens copies only copy and lay out content while a control is pressed, and stop entirely off screen.',
-    'Refraction pauses while the page scrolls and for glass off screen; blur and the rim carry the look in motion.',
-    'On slower devices resting surfaces keep blur and rim only, and lenses still bend while held. setGlassQuality() pins high or low.',
-    'The demo page, with 99 glass elements, holds about 11 MB of JavaScript memory and renders at 60 fps.',
+    'Quality adapts: it starts at full refraction (one step lower on modest devices), steps down when scrolling or dragging drops frames, and steps back up when frames are healthy. Glass off screen always skips refraction.',
+    'At the middle level resting surfaces refract within an area budget (smallest first) and pause while the page scrolls; at the lowest they keep blur and rim, and lenses still bend while held. setGlassQuality() pins high or low.',
   ],
   tips: [
     'The GPU cost is in what moves under the glass. Keep large refracting panels over static or slow content.',
     'Use a few large glass surfaces rather than many small overlapping ones.',
     'Lower intensity, or use GlassCard variant="clear", on low-end devices.',
-    "Quality is picked automatically from the device and the first scrolls. Call setGlassQuality('high') or setGlassQuality('low') to fix it.",
+    "Quality adapts to measured frame times. Call setGlassQuality('high') or setGlassQuality('low') to pin it, and setGlassQuality('auto') to hand it back.",
   ],
 };
 
 export const FAQS = [
-  { question: 'Is liquid glass lightweight enough for a website?', answer: 'Yes. The whole library is about 31 KB of JavaScript and 5.5 KB of CSS gzipped, with no runtime dependencies. Refraction maps are computed once per size and cached, springs stop when they settle, and lens copies only do work while a control is pressed. The GPU does the drawing, so keep large refracting panels over content that is not constantly animating.' },
+  { question: 'Is liquid glass lightweight enough for a website?', answer: 'Yes. The whole library is about 33 KB of JavaScript and 5.8 KB of CSS gzipped, with no runtime dependencies. Refraction maps are shared between glass with the same optics and kept in a bounded cache, springs stop when they settle, and lens copies only do work while a control is pressed. The GPU does the drawing, so keep large refracting panels over content that is not constantly animating.' },
   { question: 'What is Liquid Glass for the Web?', answer: '@zakisheriff/liquid-glass is an open-source React component library by Zaki Sheriff. It brings an Apple-inspired liquid glass appearance to web apps, with refraction, translucent surfaces and spring-based touch interactions. It is an independent project, not an Apple product.' },
   { question: 'How do I add liquid glass to a React or Next.js app?', answer: "Run npm i @zakisheriff/liquid-glass, import @zakisheriff/liquid-glass/styles.css once, then import the components you need. In Next.js, import the stylesheet in app/layout.tsx or pages/_app.tsx and add 'use client' to components that manage state. React and React DOM 17 or later are required." },
   { question: 'Does liquid glass work in Safari, Firefox and Chrome?', answer: 'Yes. Chromium applies SVG displacement to the live backdrop. In Safari and Firefox the lenses (switch, slider, tab bar, segmented control) refract a live copy of the content beneath them, bending and stretching it at the rim; bars, buttons and cards there use translucent glass and highlights. The demo also includes a WebGL refraction example. Place glass over gradients, images or content to make the effect visible.' },

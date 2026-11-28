@@ -77,7 +77,7 @@ export function Hero() {
           <InstallCommand />
           <CopyPrompt />
         </div>
-        <p className="hero__lede">Apple-Style Liquid Glass Components for React and Next.js. About 32 KB Gzipped, MIT Licensed.</p>
+        <p className="hero__lede">Apple-Style Liquid Glass Components for React and Next.js. About 33 KB Gzipped, MIT Licensed.</p>
         <div className="hero__ctas">
           <GlassButton variant="tinted" tint="#a371f7" icon={<GitHub size={18} />} href="https://github.com/zakisheriff/Liquid-Glass" target="_blank">
             GitHub

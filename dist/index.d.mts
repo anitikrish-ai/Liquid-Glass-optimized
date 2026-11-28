@@ -246,6 +246,15 @@ interface LiquidGlassFilterProps {
  */
 declare function LiquidGlassFilter({ children }: LiquidGlassFilterProps): React$1.JSX.Element;
 
+type GlassQuality = 'auto' | 'high' | 'low';
+type GlassLevel = 'high' | 'mid' | 'low';
+/**
+ * Pins the quality, or hands it back to the engine with `'auto'`. Pinning
+ * `'high'` refracts everything always (including while scrolling); pinning
+ * `'low'` keeps resting surfaces to blur and rim.
+ */
+declare function setGlassQuality(quality: GlassQuality): void;
+
 type GlassKind = 'surface' | 'lens';
 interface GlassShape {
     /** `surface` bends the backdrop inward at the rim (bars, buttons, cards).
@@ -303,6 +312,7 @@ interface GlassShape {
 }
 /** Counts of what the engine currently holds, for diagnostics and tests. */
 declare function glassStats(): {
+    quality: GlassLevel;
     glass: {
         entries: number;
         idle: number;
@@ -333,14 +343,6 @@ declare function canRefractBackdrop(): boolean;
 declare function useRefraction(ref: React.RefObject<HTMLElement | null>, shape?: GlassShape, enabled?: boolean, mirror?: React.RefObject<HTMLElement | null>, 
 /** While false the mirror sleeps (Safari/Firefox only). */
 mirrorActive?: () => boolean): void;
-
-type GlassQuality = 'auto' | 'high' | 'low';
-/**
- * Pins the refraction quality. `'auto'` (default) picks from device hints and
- * drops to `'low'` if scrolling misses frames; `'high'` always refracts
- * resting surfaces; `'low'` refracts lenses only while they're held.
- */
-declare function setGlassQuality(quality: GlassQuality): void;
 
 interface PressOptions {
     /** Swell on touch as a fraction (0.14 = 14%). Defaults to iOS sizing: small

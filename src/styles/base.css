@@ -172,14 +172,20 @@
 }
 
 /* Refraction is the costly part of glass: the backdrop is re-bent on every
-   frame it moves. It pauses while the page scrolls (blur and rim carry the
-   look in motion), off screen, and on resting surfaces of weak devices. */
+   frame it moves. The engine measures frame times and runs at one of three
+   levels (data-lg-quality on <html>):
+     high  everything refracts, even while scrolling;
+     mid   resting surfaces refract within an area budget (data-lg-over marks
+           the ones past it) and pause while the page scrolls;
+     low   resting surfaces keep blur and rim only.
+   Glass off screen always skips it. Lenses bend whenever they are held. */
 [data-lg-refract] {
   --lg-filter: var(--lg-refraction);
 }
 
-html[data-lg-scrolling] [data-lg-refract],
+html[data-lg-scrolling]:not([data-lg-quality='high']) [data-lg-refract],
 [data-lg-refract][data-lg-offscreen],
+[data-lg-refract='surface'][data-lg-over],
 html[data-lg-quality='low'] [data-lg-refract='surface'] {
   --lg-filter: initial;
 }

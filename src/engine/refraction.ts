@@ -19,7 +19,7 @@ import { useEffect } from 'react';
 import '../styles/base.css';
 import { clamp } from './spring';
 import { mirrorBackdrop } from './mirror';
-import { bakeLimits, governRefraction } from './quality';
+import { bakeLimits, glassLevel, governRefraction } from './quality';
 import { alphaWords, bakePatch, fieldWords, fold, magnification, plan, rimWords, rgba, type OpticalShape, type Patch, type Plan } from './optics';
 import { ImageCache, Leased, mount, svg, unmount, liveDefs, type Lease } from './resources';
 import { watchResize, watchVisible } from './watch';
@@ -116,7 +116,7 @@ let counter = 0;
 
 /** Counts of what the engine currently holds, for diagnostics and tests. */
 export function glassStats() {
-  return { glass: glass.stats(), images: images.stats(), filters: liveDefs(), queued: soon.length + later.length, encoding };
+  return { quality: glassLevel(), glass: glass.stats(), images: images.stats(), filters: liveDefs(), queued: soon.length + later.length, encoding };
 }
 
 /**

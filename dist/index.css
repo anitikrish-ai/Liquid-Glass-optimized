@@ -162,8 +162,9 @@
 [data-lg-refract] {
   --lg-filter: var(--lg-refraction);
 }
-html[data-lg-scrolling] [data-lg-refract],
+html[data-lg-scrolling]:not([data-lg-quality=high]) [data-lg-refract],
 [data-lg-refract][data-lg-offscreen],
+[data-lg-refract=surface][data-lg-over],
 html[data-lg-quality=low] [data-lg-refract=surface] {
   --lg-filter: initial;
 }
