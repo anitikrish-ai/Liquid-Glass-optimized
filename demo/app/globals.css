@@ -1,0 +1,2975 @@
+:root {
+  /* Pure white page; tiles and code sit on it in Apple's light grey. */
+  --page: #ffffff;
+  --tile: #f5f5f7;
+  --screen: #ffffff;
+  --text: #1d1d1f;
+  --muted: #6e6e73;
+  --hairline: rgb(0 0 0 / 0.08);
+  --bezel: #1d1d1f;
+  --code-bg: #f5f5f7;
+  --link: #0066cc;
+  --display: 'SF Pro Display', -apple-system, BlinkMacSystemFont, var(--font-inter), 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --text-font: 'SF Pro Text', -apple-system, BlinkMacSystemFont, var(--font-inter), 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --lg-font: var(--text-font);
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  --page: #000000;
+  --tile: #1c1c1e;
+  --screen: #000000;
+  --text: #f5f5f7;
+  --muted: #86868b;
+  --hairline: rgb(255 255 255 / 0.1);
+  --bezel: #2c2c2e;
+  --code-bg: #1d1d1f;
+  --link: #2997ff;
+  color-scheme: dark;
+}
+
+.preview-scope[data-theme='light'] {
+  --tile: #f5f5f7;
+  --screen: #ffffff;
+  --text: #1d1d1f;
+  --muted: #6e6e73;
+  --hairline: rgb(0 0 0 / 0.08);
+  --code-bg: #f5f5f7;
+  --link: #0066cc;
+  color: var(--text);
+  color-scheme: light;
+}
+
+.preview-scope[data-theme='dark'] {
+  --tile: #1c1c1e;
+  --screen: #000000;
+  --text: #f5f5f7;
+  --muted: #86868b;
+  --hairline: rgb(255 255 255 / 0.1);
+  --code-bg: #1d1d1f;
+  --link: #2997ff;
+  color: var(--text);
+  color-scheme: dark;
+}
+
+
+.preview-theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--lg-fg);
+}
+
+/* Bare sun / switch / moon, with no pill behind it. Stages that stretch
+   their children (the Menu tile) must not stretch it across the card. */
+.stage > .preview-theme-toggle {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  left: auto;
+  z-index: 6;
+  width: auto !important;
+}
+
+.lens-demo > .preview-theme-toggle {
+  position: absolute;
+  top: 16px;
+  right: 20px;
+  z-index: 3;
+}
+
+/* The playground's backdrop is a WebGL canvas that Safari can show neither
+   through backdrop-filter (it samples black) nor in its mirror copy, which
+   fell back to replaying the whole page background under the knob. Where
+   the mirror is in use, the lifted knob refracts just the switch's own
+   track, like a slider thumb over its rail. Chromium keeps live refraction. */
+.lens-demo > .preview-theme-toggle .lg-switch__thumb.lg-glass:has(> .lg-mirror) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* Every theme knob: the background replay under Safari's mirror is captured
+   once and goes stale the moment the scene re-themes (white inside the dark
+   phone), and it can't reproduce the playground canvas or the Tab bar's
+   washed, hue-shifted wallpaper. The knob copies just its track instead and
+   the real scene shows through around it, like a slider thumb. */
+.preview-theme-toggle .lg-mirror__zoom > div:not([data-lg-copy]),
+/* Same in the docs previews: their wallpaper is a pseudo-element the replay
+   can't see, so it fell back to the page's white behind every lifted lens. */
+.docs__preview .lg-mirror__zoom > div:not([data-lg-copy]) {
+  display: none;
+}
+
+/* In the phone it sits beside the menu, after the large title. */
+.device__top > .preview-theme-toggle {
+  gap: 4px;
+  margin-left: auto;
+  margin-right: 10px;
+}
+
+.device__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: 6px;
+  color: var(--lg-fg);
+  font-family: var(--display);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+
+.device__top > .device__me {
+  width: 36px;
+  height: 36px;
+  padding: 2px;
+  border-radius: 50%;
+  background: var(--screen);
+  box-shadow: 0 0 0 1px var(--hairline), 0 2px 8px rgb(0 0 0 / 0.12);
+}
+
+/* Only named preview surfaces morph; the rest of the page stays still. */
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-group(*) {
+  animation-duration: 420ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* The page itself is never captured: it keeps rendering live under the
+   morphing surfaces. A root snapshot would stand in for it for the whole
+   animation, and Safari's snapshot drops backdrop blur and the WebGL
+   wallpaper, so the background visibly jumped on every option change. */
+:root {
+  view-transition-name: none;
+}
+
+/* Tabs, actions and menu rows slide to their new place as they are instead
+   of crossfading two snapshots of different widths, which doubled and
+   blurred their labels while the bar resized. Items that only enter or
+   leave still fade. */
+::view-transition-old(*.preview-item):not(:only-child) {
+  animation: none;
+  opacity: 0;
+}
+
+::view-transition-new(*.preview-item):not(:only-child) {
+  animation: none;
+  height: 100%;
+  width: auto;
+  object-fit: contain;
+}
+
+/* The nav joins each playground morph (PreviewMorph names it) so morphing
+   surfaces can't cover it; there it sits above them and holds still. */
+::view-transition-group(site-nav) {
+  z-index: 1;
+  animation: none;
+}
+
+::view-transition-old(site-nav) {
+  display: none;
+}
+
+::view-transition-new(site-nav) {
+  animation: none;
+}
+
+/* Mirror clones must never duplicate their source's transition identity. */
+[data-lg-copy], [data-lg-copy] * {
+  view-transition-name: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*) {
+    animation-duration: 0s;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  /* Sections carry their own top padding to clear the floating nav, so
+     anchor jumps land on the section edge and nothing above peeks through. */
+  scroll-padding-top: 0;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--text);
+  font-family: var(--text-font);
+  font-size: 17px;
+  line-height: 1.47;
+  letter-spacing: -0.022em;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
+  transition: background-color 400ms ease, color 400ms ease;
+}
+
+a {
+  color: var(--link);
+  text-decoration: none;
+}
+
+img {
+  display: block;
+}
+
+input,
+textarea,
+select,
+[contenteditable='true'] {
+  font-size: 16px;
+}
+
+/* ------------------------------------------------------------------ */
+/*  Nav                                                                */
+/* ------------------------------------------------------------------ */
+
+.nav-wrap {
+  position: fixed;
+  /* viewport-fit=cover lets Safari draw the page under its toolbar; the
+     inset keeps the bar below it instead of sliding half under. */
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  left: 0;
+  right: 0;
+  z-index: 50;
+  display: flex;
+  justify-content: center;
+  padding: 0 12px;
+  pointer-events: none;
+}
+
+.nav.lg-glass {
+  /* Clear, liquid bar: barely frosted so the page bends through it. */
+  --lg-glass-fill: rgb(255 255 255 / 0.34);
+  --lg-glass-blur: 3px;
+  --lg-saturate: 2.1;
+  --nav-gap: 26px;
+  display: flex;
+  align-items: center;
+  gap: var(--nav-gap);
+  height: 50px;
+  padding: 0 7px 0 16px;
+  border-radius: 25px;
+  pointer-events: auto;
+}
+
+[data-theme='dark'] .nav.lg-glass {
+  --lg-glass-fill: rgb(28 28 30 / 0.36);
+}
+
+.nav::after {
+  display: none;
+}
+
+.nav__brand {
+  display: flex;
+  align-items: center;
+  /* A slot that opens as the hero title flies in (driven by --p). */
+  width: calc(var(--brand-w, 0px) * var(--p, 0));
+  margin-right: calc((var(--p, 0) - 1) * var(--nav-gap));
+  transition:
+    width 0.42s cubic-bezier(0.32, 0.72, 0, 1),
+    margin-right 0.42s cubic-bezier(0.32, 0.72, 0, 1);
+  overflow: visible;
+  color: var(--text);
+  font-family: var(--display);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+/* Measuring reads the slot fully open, so it must not be mid-transition. */
+html[data-morph='measure'] .nav__brand {
+  transition: none;
+}
+
+.nav__brand span {
+  opacity: 0;
+}
+
+.nav[data-brand='shown'] .nav__brand span {
+  opacity: 1;
+}
+
+/* Compositor-synced title morph (Safari 26+, Chrome 115+). */
+@property --p {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+html[data-morph='native'] .hero__title-text {
+  animation: lg-title-fly both;
+  animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+  animation-timeline: scroll(root);
+  animation-range: 0 var(--fly-distance);
+}
+
+/* Explicit endpoint handoff also covers programmatic anchor jumps. */
+html[data-morph] .nav[data-brand='shown'] {
+  --p: 1 !important;
+}
+
+html[data-morph] .nav[data-brand='shown'] .nav__brand span {
+  animation: none;
+  opacity: 1;
+}
+
+/* Hide the docked title without stopping its animation: Safari draws a
+   restarted scroll-driven animation's first frame untransformed, so the
+   title flashed back in the hero when the scroll eased off the dock. */
+html[data-morph] .hero__title-text[data-docked] {
+  visibility: hidden;
+}
+
+@keyframes lg-title-fly {
+  0% {
+    transform: none;
+    opacity: 1;
+  }
+  98% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--fly-x), var(--fly-y)) scale(var(--fly-k));
+    opacity: 0;
+  }
+}
+
+.nav__links {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
+
+.nav__links a {
+  display: flex;
+  color: var(--text);
+  font-size: 13px;
+  letter-spacing: -0.01em;
+  opacity: 0.78;
+  transition: opacity 200ms ease;
+}
+
+.nav__links a:hover {
+  opacity: 1;
+}
+
+.nav__actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.nav__donate.lg-button {
+  padding: 0 10px;
+  font-size: 13px;
+}
+
+.nav__theme-icons {
+  position: relative;
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+
+.nav__theme-icons .lg-symbol {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  transition:
+    transform 520ms cubic-bezier(0.3, 1.5, 0.5, 1),
+    opacity 220ms ease;
+}
+
+.nav__theme[data-mode='light'] .nav__theme-icons .lg-symbol:last-child,
+.nav__theme[data-mode='dark'] .nav__theme-icons .lg-symbol:first-child {
+  opacity: 0;
+  transform: rotate(-90deg) scale(0.4);
+}
+
+/* ------------------------------------------------------------------ */
+/*  Hero                                                               */
+/* ------------------------------------------------------------------ */
+
+.hero {
+  position: relative;
+  padding: 132px 16px 72px;
+  /* Sideways the blurred phones are cut at the screen edge; upward the
+     title still flies out into the nav. */
+  overflow-x: clip;
+  overflow-y: visible;
+  text-align: center;
+}
+
+.hero__title {
+  position: relative;
+  z-index: 60;
+  margin: 0;
+  font-family: var(--display);
+  font-size: clamp(36px, 5.2vw, 64px);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+}
+
+.hero__title-text {
+  display: inline-block;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.hero__subtitle {
+  margin: 6px 0 0;
+  font-family: var(--display);
+  font-size: clamp(24px, 3.2vw, 34px);
+  font-weight: 400;
+  letter-spacing: 0.004em;
+  color: var(--muted);
+}
+
+.hero__title-by {
+  display: block;
+}
+
+.hero__title-by a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Hover: a letter turns into a sticker for a moment, then comes back.
+   An arrow over the title, a hand only on the link. */
+.hero__title {
+  cursor: default;
+}
+
+.hero__title a {
+  cursor: pointer;
+}
+
+.sprinkle__word {
+  white-space: nowrap;
+}
+
+[data-ch] {
+  position: relative;
+}
+
+[data-ch][data-pop] {
+  animation: sprinkle-letter 1100ms ease both;
+}
+
+.sprinkle__sticker {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  width: 1.05em;
+  height: 1.05em;
+  object-fit: contain;
+  pointer-events: none;
+  animation: sprinkle-pop 1100ms cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+
+@keyframes sprinkle-letter {
+  0%, 100% { color: inherit; }
+  8%, 82% { color: transparent; }
+}
+
+@keyframes sprinkle-pop {
+  0% { opacity: 0; filter: blur(6px); transform: translate(-50%, -50%) scale(0.2) rotate(calc(var(--tilt) * -1)); }
+  14% { opacity: 1; filter: none; transform: translate(-50%, -50%) scale(1.25) rotate(var(--tilt)); }
+  26%, 72% { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(var(--tilt)); }
+  100% { opacity: 0; transform: translate(-50%, -62%) scale(0.5) rotate(var(--tilt)); }
+}
+
+.hero__lede {
+  max-width: 60em;
+  margin: 10px auto 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.hero__install {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+.install__docs {
+  padding: 12px;
+  font-weight: 500;
+}
+
+.docs {
+  max-width: 1024px;
+  margin: 0 auto;
+  padding: 28px clamp(20px, 5vw, 60px) 64px;
+  line-height: 1.65;
+}
+
+.docs__nav,
+.docs__contents {
+  display: flex;
+  gap: 12px 24px;
+  flex-wrap: wrap;
+  padding-block: 12px;
+}
+
+.docs header { padding-block: 48px 20px; }
+.docs h1 { font-size: clamp(34px, 5vw, 58px); line-height: 1.08; letter-spacing: -0.04em; }
+.docs h2 { margin-top: 0; font-size: 28px; line-height: 1.2; }
+.docs section { padding-block: 36px; border-top: 1px solid var(--hairline); scroll-margin-top: 24px; }
+.docs pre { overflow-x: auto; padding: 24px; border-radius: 20px; background: var(--code-bg); font-size: 14px; letter-spacing: 0; }
+.docs :not(pre) > code { overflow-wrap: anywhere; font-size: 0.88em; }
+.docs__table { overflow-x: auto; }
+.docs table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.docs th, .docs td { min-width: 150px; padding: 16px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--hairline); }
+.docs details { padding: 20px 0; border-bottom: 1px solid var(--hairline); }
+.docs summary { cursor: pointer; font-weight: 600; }
+.docs footer { color: var(--muted); font-size: 14px; }
+.demo-video { display: block; width: 100%; height: auto; margin-bottom: 16px; border-radius: 20px; background: #000; }
+.docs__preview {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-height: 170px;
+  margin-bottom: 0;
+  padding: 56px 20px 32px;
+  border-radius: 20px 20px 0 0;
+  isolation: isolate;
+}
+
+/* Plain mild grey or black, so each example's own colours read true. */
+.docs__preview::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: #e8e8ed;
+}
+
+.docs__preview[data-theme='dark']::before {
+  background: #000;
+}
+/* Each preview has its own light / dark switch, as on the component tiles. */
+.docs__preview > .preview-theme-toggle {
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  z-index: 6;
+}
+
+/* The back link, GitHub, npm and theme button stay pinned to the top while
+   the docs scroll beneath them, with no bar behind them. */
+.docs__nav {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 20;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+
+.docs__nav > .lg-button {
+  white-space: nowrap;
+}
+
+/* Icons keep their size in the one-line row. */
+.docs__nav .lg-button__icon {
+  flex-shrink: 0;
+}
+
+/* The arrow's artwork runs edge to edge, so it gets a little room before
+   "Live demo". */
+.docs__back .lg-button__icon {
+  margin-right: 3px;
+}
+
+.docs__back .lg-button__icon > .lg-symbol {
+  width: 80%;
+  height: 80%;
+}
+
+.docs__nav .docs__theme {
+  margin-left: auto;
+}
+
+.docs__preview[data-tall] { min-height: 320px; align-items: flex-start; }
+.docs__preview + .docs__code pre { margin-top: 0; border-radius: 0 0 20px 20px; }
+.code-block { position: relative; }
+
+/* Syntax colours, Xcode-style, in both themes. */
+:root {
+  --tok-keyword: #ad3da4;
+  --tok-string: #c41a16;
+  --tok-comment: #707f8c;
+  --tok-tag: #0b4f79;
+  --tok-attr: #815f03;
+  --tok-number: #1c00cf;
+  --tok-call: #3e6d74;
+}
+
+:root[data-theme='dark'] {
+  --tok-keyword: #fc5fa3;
+  --tok-string: #fc6a5d;
+  --tok-comment: #7f8c98;
+  --tok-tag: #5dd8ff;
+  --tok-attr: #d9c97c;
+  --tok-number: #d0bf69;
+  --tok-call: #67b7a4;
+}
+
+.tok-keyword { color: var(--tok-keyword); font-weight: 600; }
+.tok-string { color: var(--tok-string); }
+.tok-comment { color: var(--tok-comment); font-style: italic; }
+.tok-tag { color: var(--tok-tag); }
+.tok-attr { color: var(--tok-attr); }
+.tok-number { color: var(--tok-number); }
+.tok-call { color: var(--tok-call); }
+.code-block pre { padding-right: 64px; }
+@media (max-width: 560px) {
+  /* Code scrolls sideways on phones; it starts below the copy button. */
+  .code-block pre { padding: 58px 20px 20px; }
+}
+.code-block__copy { position: absolute !important; top: 14px; right: 14px; }
+.docs__preview-row { display: flex; align-items: center; gap: 12px; max-width: 100%; }
+.docs__preview .lg-slider { width: min(320px, 100%); }
+.docs__preview .lg-input { width: min(360px, 100%); }
+.docs__preview-card { width: min(300px, 100%); color: var(--lg-fg); }
+.docs__preview-card .lg-slider { width: 100%; margin-block: 12px 8px; }
+.docs__preview-meta { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; opacity: 0.8; }
+.docs__preview-frame { position: absolute; inset: 0; display: flex; align-items: flex-start; justify-content: center; padding-top: 56px; overflow: hidden; border-radius: inherit; }
+.docs__preview-sheet { display: grid; gap: 6px; justify-items: center; padding: 8px 20px 20px; color: var(--lg-fg); text-align: center; }
+.docs__preview-sheet p { margin: 0 0 10px; color: var(--lg-fg-muted); font-size: 14px; }
+.docs__components { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.docs__guide h2 code { margin-left: 6px; color: var(--muted); font-size: 0.6em; font-weight: 500; }
+.docs__guide h3 { margin: 28px 0 12px; font-size: 17px; }
+.docs__guide th, .docs__guide td { min-width: 0; }
+.docs__guide th { white-space: nowrap; }
+.docs a:focus-visible, .docs summary:focus-visible { outline: 2px solid var(--link); outline-offset: 4px; border-radius: 4px; }
+
+.hero__ctas {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 30px;
+}
+
+.hero__stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 40px;
+  margin-top: 56px;
+}
+
+.hero__hint {
+  max-width: 34em;
+  margin: 20px auto 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+
+/* ------------------------------------------------------------------ */
+/*  Device                                                            */
+/* ------------------------------------------------------------------ */
+
+.device {
+  position: relative;
+  flex: none;
+  width: 402px;
+  height: 840px;
+  padding: 8px;
+  border-radius: 64px;
+  /* Brushed titanium band with a black inner bezel */
+  background:
+    linear-gradient(#0b0b0c, #0b0b0c) padding-box,
+    linear-gradient(145deg, #8d8d92, #3a3a3d 22%, #c7c7cc 48%, #2f2f32 74%, #9a9aa0) border-box;
+  border: 3px solid transparent;
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.06),
+    0 28px 64px -28px rgb(0 0 0 / 0.22),
+    0 12px 24px -16px rgb(0 0 0 / 0.16);
+  text-align: left;
+}
+
+.device__button {
+  position: absolute;
+  width: 4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #6e6e73, #c7c7cc 50%, #6e6e73);
+}
+
+.device__button--action {
+  left: -6px;
+  top: 150px;
+  height: 34px;
+}
+
+.device__button--up {
+  left: -6px;
+  top: 210px;
+  height: 62px;
+}
+
+.device__button--down {
+  left: -6px;
+  top: 286px;
+  height: 62px;
+}
+
+.device__button--power {
+  right: -6px;
+  top: 236px;
+  height: 98px;
+}
+
+/* A typed colour, so the phone's screen (and the header scrim drawn from
+   it) fades between themes like the tiles instead of snapping. */
+@property --screen {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #ffffff;
+}
+
+/* The glass tokens it carries fade the same way, so the dock's fill, icons,
+   labels and selection follow the screen instead of snapping ahead of it. */
+@property --lg-fg {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --lg-fill {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --lg-edge {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --lg-glow {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --lg-tab-selection {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+.device.preview-scope {
+  transition: --screen 400ms ease, --lg-fg 400ms ease, --lg-fill 400ms ease, --lg-edge 400ms ease,
+    --lg-glow 400ms ease, --lg-tab-selection 400ms ease;
+}
+
+.device__screen {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 54px;
+  background: var(--screen);
+  isolation: isolate;
+}
+
+.device__title,
+.device__brand,
+.home__list button,
+.home__text span,
+.home__time,
+.page__heading,
+.page__heading span,
+.page__row,
+.page__empty {
+  transition: color 400ms ease;
+}
+
+.status {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 54px;
+  padding: 4px 30px 0 40px;
+  color: var(--text);
+  pointer-events: none;
+}
+
+.status__time {
+  font-family: var(--text-font);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+.status__island {
+  position: absolute;
+  top: 11px;
+  left: 50%;
+  width: 124px;
+  height: 36px;
+  margin-left: -62px;
+  border-radius: 20px;
+  background: #000;
+}
+
+.status__icons {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.device__feed {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  padding: 118px 16px 116px;
+  scrollbar-width: none;
+}
+
+.device__feed::-webkit-scrollbar {
+  display: none;
+}
+
+.device__heading {
+  margin: 4px 4px 12px;
+  font-family: var(--display);
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: 0.005em;
+}
+
+.device__feature {
+  aspect-ratio: 16 / 10;
+  margin-bottom: 18px;
+  border-radius: 22px;
+}
+
+.device__feature .cover__title {
+  font-size: 26px;
+}
+
+.device__grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px 14px;
+}
+
+.device__item {
+  margin: 0;
+}
+
+.device__item figcaption {
+  display: flex;
+  flex-direction: column;
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 1.25;
+}
+
+.device__item figcaption span {
+  color: var(--muted);
+}
+
+.device__top {
+  position: absolute;
+  top: 58px;
+  left: 14px;
+  right: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 2;
+}
+
+.device__top-spacer {
+  width: 44px;
+  flex: none;
+}
+
+/* iOS large title, with the feed fading out as it scrolls beneath it. */
+.device__title {
+  margin: 0 0 0 6px;
+  color: var(--lg-fg);
+  font-family: var(--display);
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.mock-app::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  height: 118px;
+  background: linear-gradient(var(--screen) 62%, color-mix(in srgb, var(--screen) 0%, transparent));
+  pointer-events: none;
+}
+
+.mock__back.lg-button {
+  margin-bottom: 14px;
+}
+
+/* The phone dock stays full size while its content scrolls. */
+.device__bottom {
+  --gap: 10px;
+  --bar: 68px;
+  --full: 100%;
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 22px;
+  height: var(--bar);
+  z-index: 2;
+  container-type: inline-size;
+}
+
+.device__tabs.lg-glass {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: var(--full);
+  height: var(--bar);
+}
+
+.app-tabs.lg-glass {
+  border-radius: 999px;
+}
+
+/* iOS 26 split dock: tabs, then a separate circle the height of the bar. */
+.device__bottom--split {
+  --full: calc(100% - var(--bar) - var(--gap));
+}
+
+.device__action.lg-button {
+  /* The button sizes itself from --lg-h: a circle as tall as the bar. */
+  --lg-h: var(--bar);
+  position: absolute;
+  right: 0;
+  bottom: 0;
+}
+
+.device__action .lg-button__icon {
+  width: 26px;
+  height: 26px;
+}
+
+.app-tabs::after {
+  display: none;
+}
+
+.app-tabs .lg-track__glass {
+  display: none;
+}
+
+.device__tabs .lg-nav {
+  --lg-item-w: 0px;
+  width: 100%;
+}
+
+.mock-app {
+  position: absolute;
+  inset: 0;
+}
+
+/* Keep the three-tab tile's proportions when the mobile bar gets shorter. */
+.mock-app .device__bottom {
+  width: min(calc(var(--bar) * 258 / 68), calc(100% - 28px));
+  left: 50%;
+  right: auto;
+  bottom: 26px;
+  transform: translateX(-50%);
+}
+
+.mock-app .device__feed {
+  padding-top: 124px;
+  overscroll-behavior: contain;
+}
+
+.mock-app .device__heading {
+  margin-bottom: 18px;
+  font-size: 29px;
+  letter-spacing: -0.045em;
+}
+
+/* Home: a sideways grid of widgets, then an activity list. */
+.home__grid {
+  --gap: 12px;
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(2, auto);
+  /* Two whole columns, and the third cut off by the screen edge. */
+  grid-auto-columns: calc((100% - var(--gap)) / 2.32);
+  gap: var(--gap);
+  margin-right: -16px;
+}
+
+/* The cut-off column must not make the feed scroll sideways. */
+.mock-app .device__feed {
+  overflow-x: hidden;
+}
+
+/* Home is one fixed screen; its list fades out instead of scrolling. */
+.mock-app .device__feed:has(> .home) {
+  /* clip, not hidden: nothing (not even focus or script) can scroll it. */
+  overflow: clip;
+}
+
+.home__widget.home__widget--picture {
+  width: 100%;
+  height: auto;
+  padding: 0;
+  overflow: visible;
+  border-radius: 0;
+  box-shadow: none;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 14px rgb(0 0 0 / 0.1));
+}
+
+/* The live palette tile matches the artwork's squircle. */
+.home__widget.home__widget--palette {
+  border-radius: 22%;
+}
+
+.home__widget {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  aspect-ratio: 1;
+  padding: 13px;
+  overflow: hidden;
+  border-radius: 24px;
+  color: #fff;
+  box-shadow: 0 10px 22px -14px rgb(0 0 0 / 0.45), inset 0 0 0 0.5px rgb(255 255 255 / 0.12);
+}
+
+.home__widget.home__widget--album {
+  justify-content: flex-end;
+  align-items: center;
+  border-radius: 22%;
+  text-align: center;
+  background: #2b3a44;
+}
+
+.home__widget--album img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Scrim so the caption reads over any photo. */
+.home__widget--album::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 45%, rgb(0 0 0 / 0.55));
+}
+
+.home__widget--album > :not(img) {
+  position: relative;
+  z-index: 1;
+}
+
+.home__widget.home__widget--rings {
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 12px 12px 10px;
+  border-radius: 22%;
+  background: #fff;
+  color: #1d1d1f;
+  box-shadow: 0 8px 14px rgb(0 0 0 / 0.1);
+}
+
+.home__widget--rings svg {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  fill: none;
+  stroke-width: 7;
+  stroke-linecap: round;
+  /* Arcs start at twelve o'clock. */
+  transform: rotate(-90deg);
+}
+
+.home__ring-track {
+  stroke: rgb(0 0 0 / 0.06);
+}
+
+.home__rings-label {
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.55;
+}
+
+.home__widget > :not([aria-hidden]) {
+  position: relative;
+  z-index: 1;
+}
+
+
+
+.home__label {
+  font-size: 11px;
+  font-weight: 500;
+  opacity: 0.72;
+}
+
+.home__value {
+  font-family: var(--display);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+.home__widget--palette {
+  border: 0;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  background-image: linear-gradient(160deg, rgb(255 255 255 / 0.22), rgb(0 0 0 / 0.18));
+}
+
+.home__chips {
+  display: flex;
+  gap: 6px;
+  margin-top: auto;
+}
+
+.home__chips span {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.7);
+}
+
+.home__chips span:nth-child(1) { background: rgb(255 255 255 / 0.55); }
+.home__chips span:nth-child(2) { background: rgb(255 255 255 / 0.25); }
+.home__chips span:nth-child(3) { background: rgb(0 0 0 / 0.25); }
+
+.home__list {
+  display: grid;
+  gap: 0;
+  margin: 10px 0 0;
+  /* Later rows fade out, so the list reads as continuing below. */
+  -webkit-mask-image: linear-gradient(#000 48%, transparent 96%);
+  mask-image: linear-gradient(#000 48%, transparent 96%);
+  padding: 0;
+  list-style: none;
+}
+
+.home__list button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 6px 4px;
+  border: 0;
+  border-radius: 16px;
+  background: none;
+  color: var(--lg-fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.home__list button:active {
+  background: color-mix(in srgb, var(--lg-fg) 6%, transparent);
+}
+
+.home__avatar,
+.page__icon,
+.page__tile-art,
+.device__me {
+  display: block;
+  flex: none;
+  width: 44px;
+  height: 44px;
+}
+
+:is(.home__avatar, .page__icon, .page__tile-art, .device__me) img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* Photos are cropped round; icon artwork keeps its own shape. */
+:is(.home__avatar, .page__icon, .page__tile-art, .device__me)[data-round] img {
+  border-radius: 50%;
+}
+
+:is(.home__avatar, .page__icon, .page__tile-art, .device__me)[data-photo] img {
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+.home__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.home__text strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.home__text span {
+  overflow: hidden;
+  color: var(--lg-fg-muted);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.home__text span[data-unread] {
+  color: var(--lg-fg);
+  font-weight: 500;
+}
+
+.home__time {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  margin-top: 4px;
+  color: var(--lg-fg-muted);
+  font-size: 12px;
+}
+
+.home__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #0a84ff;
+}
+
+/* Archive and Search pages inside the phone. */
+.page__heading {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 22px 4px 10px;
+  color: var(--lg-fg);
+  font-family: var(--display);
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.page > .page__heading:first-child,
+.mock__search + .page__heading {
+  margin-top: 2px;
+}
+
+.page__heading span {
+  color: var(--lg-fg-muted);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.page__list {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.page__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 4px;
+  color: var(--lg-fg);
+}
+
+
+.page__empty {
+  margin: 8px 4px;
+  color: var(--lg-fg-muted);
+  font-size: 14px;
+}
+
+.page__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.page__browse {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.page__tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 104px;
+  padding: 14px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 22px;
+  color: #fff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 10px 22px -14px rgb(0 0 0 / 0.45);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* An odd tile out spans the row, so the grid stays even. */
+.page__tile:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+.page__tile-art {
+  width: 38px;
+  height: 38px;
+}
+
+.page__tile strong {
+  font-size: 16px;
+  font-weight: 650;
+}
+
+/* Blurred phones behind the hero device, peeking out either side. */
+.hero__phones {
+  position: relative;
+  flex: none;
+  isolation: isolate;
+  /* Close enough that the swung-back phones visibly foreshorten, like Wabi. */
+  perspective: 1000px;
+}
+
+.device--ghost {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  /* Same app on the phones behind, swung back on a curve and well out of
+     focus, fading out towards the bottom like a product shot. */
+  filter: blur(9px) saturate(0.9);
+  opacity: 0.55;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(#000 40%, transparent 92%);
+  mask-image: linear-gradient(#000 40%, transparent 92%);
+}
+
+/* Outer edges recede, so the pair reads as a fan around the live phone. */
+.device--ghost-left {
+  transform-origin: right center;
+  transform: translate3d(-64%, 0, -150px) rotateY(-36deg);
+}
+
+.device--ghost-right {
+  transform-origin: left center;
+  transform: translate3d(64%, 0, -150px) rotateY(36deg);
+}
+
+.mock__card {
+  position: relative;
+  min-width: 0;
+}
+
+.mock__tile {
+  display: block;
+  width: 100%;
+  height: 180px;
+  padding: 0;
+  border: 0;
+  border-radius: 22px;
+  cursor: pointer;
+  transition: filter 240ms ease;
+}
+
+.mock__tile:active {
+  filter: brightness(1.12);
+}
+
+.mock__card--feature {
+  margin-bottom: 14px;
+}
+
+.mock__card--feature .mock__tile {
+  height: 228px;
+}
+
+.mock__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 12px;
+}
+
+.mock__save.lg-button {
+  --lg-glass-fill: rgb(255 255 255 / 0.18);
+  --lg-h: 32px;
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  color: white;
+}
+
+.mock__search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.mock__empty {
+  color: var(--muted);
+  font-size: 14px;
+  text-align: center;
+  padding: 40px 0;
+}
+
+.mock__preview {
+  height: 360px;
+  border-radius: 24px;
+  margin: 18px 0;
+}
+
+.mock__actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.phone-studio__heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  container-type: inline-size;
+  margin: 0 4px 18px;
+}
+
+.phone-studio__sheet > p {
+  margin: 0 0 6px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.13em;
+}
+
+.phone-studio__heading h2 {
+  margin: 0;
+  font-size: clamp(20px, 9cqw, 28px);
+  font-weight: 650;
+  line-height: 1.15;
+  letter-spacing: -0.045em;
+  white-space: nowrap;
+}
+
+
+.phone-studio__canvas {
+  position: relative;
+  overflow: hidden;
+  padding: 18px 12px 12px;
+  border-radius: 28px;
+  color: white;
+  isolation: isolate;
+}
+
+.phone-studio__art {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+
+.phone-studio__preview {
+  position: relative;
+  padding: 4px 6px 22px;
+}
+
+.phone-studio__save.lg-button {
+  position: absolute;
+  top: -2px;
+  right: 0;
+  color: white;
+  --lg-glass-fill: rgb(255 255 255 / 0.2);
+}
+
+.phone-studio__preview h3 {
+  margin: 4px 44px 0 0;
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.05em;
+  overflow-wrap: anywhere;
+}
+
+.phone-studio__controls.lg-card {
+  --lg-fg: #fff;
+  --lg-glass-fill: rgb(255 255 255 / 0.16);
+  --lg-glass-blur: 12px;
+  /* Paint the art colour into the glass itself so it follows the sliders
+     live; Safari can be slow to refresh a backdrop that changes under it. */
+  --lg-host-tint: color-mix(in srgb, var(--studio-art) 72%, transparent);
+  --lg-block-well: color-mix(in srgb, var(--studio-art) 62%, rgb(255 255 255 / 0.32));
+}
+
+.phone-studio__controls .lg-glass {
+  transition: none;
+}
+
+.phone-studio__control-label,
+.phone-studio__toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+}
+
+.phone-studio__control-label {
+  margin: 14px 0 0;
+}
+
+.phone-studio__control-label > span:last-child {
+  opacity: 0.75;
+  font-variant-numeric: tabular-nums;
+}
+
+.phone-studio__toggle {
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 0.5px solid rgb(255 255 255 / 0.22);
+}
+
+.phone-studio__details {
+  display: grid;
+  /* Never wider than the phone, whatever a child's minimum content is. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  margin: 20px 2px 0;
+}
+
+.phone-studio__actions {
+  display: flex;
+  gap: 8px;
+}
+
+.phone-studio__recent h4 {
+  margin: 4px 4px 10px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.phone-studio__swatches {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.phone-studio__swatch-chip {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  aspect-ratio: 1;
+  padding: 6px;
+  border: 0;
+  border-radius: 16px;
+  color: #fff;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 0.08);
+  transition: transform 220ms cubic-bezier(0.3, 1.4, 0.6, 1);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.phone-studio__swatch-chip:active {
+  transform: scale(0.92);
+}
+
+.phone-studio__swatch-chip[aria-pressed='true'] {
+  outline: 2px solid var(--lg-accent);
+  outline-offset: 2px;
+}
+
+.phone-studio__code.lg-card {
+  display: grid;
+  gap: 10px;
+}
+
+.phone-studio__code .lg-track--segmented {
+  --lg-item-w: 0px;
+  width: 100%;
+}
+
+.phone-studio__code-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 2px 0 4px;
+}
+
+.phone-studio__code-dot {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 0.12);
+}
+
+.phone-studio__code-row code {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 14px;
+}
+
+.phone-studio__actions .lg-button:last-child {
+  flex: 1;
+}
+
+.phone-studio__sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  text-align: center;
+}
+
+.phone-studio__swatch {
+  position: relative;
+  height: 170px;
+  margin-bottom: 8px;
+  overflow: hidden;
+  border-radius: 22px;
+  isolation: isolate;
+}
+
+.phone-studio__sheet > p {
+  margin: 0;
+}
+
+.phone-studio__sheet h3 {
+  margin: -6px 0 0;
+  font-size: 28px;
+  letter-spacing: -0.04em;
+  overflow-wrap: anywhere;
+}
+
+.phone-studio__sheet > span {
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+@media (max-width: 480px) {
+  /* GitHub and Support across the full row, npm and Docs paired between. */
+  .hero__ctas {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: min(100%, 340px);
+    margin-inline: auto;
+  }
+
+  .hero__ctas > :first-child,
+  .hero__ctas > :last-child {
+    grid-column: 1 / -1;
+  }
+
+  .hero__stage {
+    margin-top: 36px;
+  }
+
+  /* Like a product shot: the full-size phone and its blurred companions,
+     shrunk together, so the side phones peek out on both edges. */
+  .hero__phones {
+    --phone-scale: 0.6;
+    transform: scale(var(--phone-scale));
+    transform-origin: top center;
+    /* Give back the height the scale frees up. */
+    margin-bottom: calc(-840px * (1 - var(--phone-scale)));
+  }
+
+}
+
+@media (max-width: 360px) {
+  .hero__phones {
+    --phone-scale: 0.54;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/*  Shared bits                                                        */
+/* ------------------------------------------------------------------ */
+
+.cover {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 14px;
+}
+
+.cover__title {
+  position: absolute;
+  left: 12px;
+  bottom: 10px;
+  color: #fff;
+  font-family: var(--display);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-shadow: 0 1px 12px rgb(0 0 0 / 0.25);
+}
+
+.setting {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  border-bottom: 0.5px solid var(--hairline);
+}
+
+.setting:last-child {
+  border-bottom: 0;
+}
+
+.setting__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  color: #fff;
+}
+
+.setting__label {
+  flex: 1;
+  font-size: 16px;
+  letter-spacing: -0.02em;
+}
+
+.mixer,
+.stage__mixer {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.section-head {
+  text-align: center;
+}
+
+.section-head h2 {
+  margin: 0;
+  font-family: var(--display);
+  font-size: clamp(36px, 5vw, 56px);
+  font-weight: 600;
+  line-height: 1.07;
+  letter-spacing: -0.005em;
+}
+
+.section-head p {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-family: var(--display);
+  font-size: clamp(19px, 2.2vw, 24px);
+}
+
+/* ------------------------------------------------------------------ */
+/*  Demo video                                                         */
+/* ------------------------------------------------------------------ */
+
+/* The recorded demo between the hero and the tiles: one look at everything
+   moving before trying each piece. */
+.showreel {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 64px 24px 72px;
+  scroll-margin-top: calc(58px + env(safe-area-inset-top, 0px));
+}
+
+.showreel .demo-video {
+  margin: 0;
+  border-radius: 28px;
+  box-shadow: 0 0 0 1px var(--hairline), 0 24px 60px rgb(0 0 0 / 0.18);
+}
+
+@media (max-width: 640px) {
+  .showreel {
+    gap: 24px;
+    padding: 40px 16px 48px;
+  }
+
+  .showreel .demo-video {
+    border-radius: 18px;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/*  Tiles                                                              */
+/* ------------------------------------------------------------------ */
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  padding: 24px;
+  max-width: 1148px;
+  margin: 0 auto;
+  /* The #components jump lands the tiles a little below the floating nav. */
+  scroll-margin-top: calc(58px + env(safe-area-inset-top, 0px));
+}
+
+/* The section title spans both tile columns. */
+.tiles__head {
+  grid-column: 1 / -1;
+  padding: 24px 0 8px;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  min-height: 600px;
+  overflow: hidden;
+  border-radius: 22px;
+  background: var(--tile);
+  transition: background-color 400ms ease;
+}
+
+/* Counts tiles only, so the section title doesn't shift the odd one out. */
+.tile:last-child:nth-child(odd of .tile) {
+  grid-column: 1 / -1;
+}
+
+.tile__copy {
+  position: relative;
+  padding: 48px 24px 28px;
+  text-align: center;
+}
+
+
+.tile__title {
+  margin: 0;
+  font-family: var(--display);
+  font-size: clamp(32px, 3.6vw, 48px);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.003em;
+}
+
+/* Live options under each tile title. */
+/* Top left of a preview, opposite its light/dark toggle. */
+.stage > .copy-code {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 6;
+  width: auto !important;
+}
+
+.tile__options {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px 20px;
+  margin-top: 20px;
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* Options shrink to the tile rather than spilling out of it. */
+.choice .lg-track {
+  --lg-item-w: 0px;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.choice .lg-track__item {
+  min-width: 0;
+  padding-inline: 12px;
+  white-space: nowrap;
+}
+
+@media (max-width: 560px) {
+  .tile__options {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  /* Label above its control, the control spanning the tile. */
+  .choice {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    text-align: center;
+  }
+
+  .choice .lg-track {
+    width: 100%;
+  }
+
+  .choice .lg-track__item {
+    padding-inline: 4px;
+  }
+}
+
+/* Menu tile: a little app toolbar for the pull-down menu to grow out of. */
+.stage.stage--menu {
+  background: #3b4fb8 url('/wallpapers/indigo.svg') center / cover;
+  place-items: start stretch;
+}
+
+.stage--menu > div {
+  width: 100%;
+  min-width: 0;
+}
+
+.stage__toolbar {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 74px 22px 0;
+}
+
+.stage__toolbar h3 {
+  margin: 0;
+  color: #fff;
+  font-size: 28px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+}
+
+.stage__toolbar[data-side='start'] {
+  flex-direction: row-reverse;
+}
+
+.stage__notes {
+  display: grid;
+  /* Never wider than the card: long notes truncate instead of pushing out. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  margin: 0;
+  padding: 18px 22px 22px;
+  list-style: none;
+  color: #fff;
+}
+
+.stage__notes[data-view='gallery'] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.stage__notes li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 54px;
+  padding: 9px 14px;
+  border-radius: 16px;
+  background: rgb(255 255 255 / 0.14);
+}
+
+.stage__notes[data-view='gallery'] li {
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: 96px;
+}
+
+.stage__note {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.stage__note strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.stage__note span {
+  overflow: hidden;
+  font-size: 12.5px;
+  opacity: 0.75;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stage__notes[data-view='gallery'] .stage__note span {
+  white-space: normal;
+}
+
+.stage__day {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  opacity: 0.75;
+}
+
+.stage__select {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.8);
+}
+
+.stage__select[data-on] {
+  background: #fff radial-gradient(circle, #3b4fb8 0 34%, #fff 36%);
+}
+
+.tile__subtitle {
+  margin: 6px 0 0;
+  font-family: var(--display);
+  font-size: clamp(19px, 1.8vw, 24px);
+  color: var(--muted);
+}
+
+.tile__stage {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  padding: 0 24px 24px;
+}
+
+.stage {
+  position: relative;
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  min-width: 0;
+  min-height: 420px;
+  overflow: visible;
+  border-radius: 22px;
+  isolation: isolate;
+}
+
+@media (max-width: 860px) {
+  .tiles {
+    grid-template-columns: 1fr;
+  }
+
+  .tile {
+    min-height: 560px;
+  }
+}
+
+.stage--sunset {
+  background: #d2847e url('/wallpapers/coral.svg') center / cover;
+}
+
+.stage__list {
+  width: min(380px, 88%);
+}
+
+.stage__list .setting__label {
+  font-size: 15px;
+}
+
+.stage--gradient {
+  /* The live wallpaper is the hue-shifting layer inside. */
+  background: #6e67dc url('/wallpapers/violet.svg') center / cover;
+  overflow: visible;
+}
+
+.stage__gradient {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    linear-gradient(color-mix(in srgb, var(--tile) 72%, transparent), color-mix(in srgb, var(--tile) 72%, transparent)),
+    #6e67dc url('/wallpapers/violet.svg') center / cover;
+  filter: hue-rotate(var(--gradient-hue, 0deg)) saturate(0.65);
+  transition: filter 800ms ease;
+}
+
+.stage--gradient .device__bottom {
+  width: calc(100% - 28px);
+  max-width: 344px;
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+}
+
+@media (max-width: 480px) {
+  .stage--gradient .device__bottom { --bar: 50px; }
+  .stage--gradient .lg-nav { --lg-item-h: 42px; }
+  .stage--gradient .lg-nav__icon { width: 22px; height: 22px; }
+}
+
+.stage--type {
+  background: #7755d9 url('/wallpapers/violet.svg') center / cover;
+}
+
+.stage__column {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+  width: 100%;
+  min-width: 0;
+  padding: 0 18px;
+}
+
+.stage__column .lg-track--segmented {
+  --lg-item-w: 0px;
+  max-width: 100%;
+}
+
+.stage__column .lg-track__item {
+  padding-inline: 8px;
+}
+
+.stage--aurora {
+  background: #c88c36 url('/wallpapers/amber.svg') center / cover;
+}
+
+.stage__slider-backdrop {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+/* Cache the wallpaper; drag only composited transforms and opacity. Moving
+   background-position or filtering the full SVG repaints under every lens. */
+.stage__slider-art {
+  position: absolute;
+  inset: -25%;
+  background: #c88c36 url('/wallpapers/amber.svg') center / cover;
+  transform: translate3d(var(--slider-pan, 0.4%), calc(var(--slider-pan, 0.4%) * -1), 0);
+  will-change: transform;
+}
+
+.stage__slider-color,
+.stage__slider-shade {
+  position: absolute;
+  inset: 0;
+  will-change: opacity;
+}
+
+.stage__slider-color {
+  background: linear-gradient(125deg, #20d6d1, #d829bc);
+  opacity: var(--slider-color, 0.095);
+}
+
+.stage__slider-shade {
+  background: #000;
+  opacity: var(--slider-shade, 0.216);
+}
+
+.stage__mixer {
+  width: min(360px, 88%);
+}
+
+.stage--stripes {
+  background: #ce579e url('/wallpapers/rose.svg') center / cover;
+}
+
+.stage__buttons {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  padding: 64px 16px 32px;
+  gap: 18px;
+}
+
+.stage__row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+  gap: 14px;
+}
+
+.stage__buttons .lg-button {
+  max-width: 100%;
+}
+
+.stage__buttons .lg-button__label {
+  white-space: normal;
+  text-align: center;
+}
+
+@media (max-width: 480px) {
+  .stage__column {
+    padding-inline: 12px;
+  }
+
+  .stage__column .lg-track__item {
+    padding-inline: 2px;
+    font-size: 12px;
+  }
+}
+
+.stage--ocean {
+  background: #2eac8d url('/wallpapers/mint.svg') center / cover;
+}
+
+.stage__search {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(380px, 88%);
+}
+
+.stage--candy {
+  /* Coral, so the Sheet tile never reads as the indigo Menu tile beside it. */
+  background: #d2847e url('/wallpapers/coral.svg') center / cover;
+}
+
+.sheet-demo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  text-align: center;
+}
+
+.lg-sheet--detents.lg-glass:has(.sheet-frame) {
+  overflow: hidden;
+  touch-action: pan-y;
+}
+
+/* Below full height the whole sheet is a drag handle, so touch must not be
+   taken over by the browser for scrolling. */
+.lg-sheet--detents.lg-glass:not([data-raised]):has(.sheet-frame),
+.lg-sheet--detents:not([data-raised]) .sheet-frame__body {
+  touch-action: none;
+}
+
+.lg-sheet__content:has(> .sheet-frame) {
+  padding-bottom: 0;
+}
+
+.sheet-frame {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  /* Visible, so a pressed full-width action can swell past its edges. */
+  overflow: visible;
+}
+
+.sheet-frame__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
+.sheet-frame__footer {
+  flex: none;
+  padding: 14px 0 max(16px, env(safe-area-inset-bottom));
+}
+
+.sheet-demo__art {
+  width: 200px;
+  border-radius: 22px;
+  box-shadow: 0 20px 40px -18px rgb(0 0 0 / 0.5);
+}
+
+.sheet-demo__art .cover__title {
+  display: none;
+}
+
+.sheet-demo h3 {
+  margin: 4px 0 0;
+  font-family: var(--display);
+  font-size: 24px;
+}
+
+.sheet-demo p {
+  margin: -10px 0 4px;
+  color: var(--lg-fg-muted);
+}
+
+.sheet-demo .setting {
+  width: 100%;
+}
+
+/* ------------------------------------------------------------------ */
+/*  Lens                                                               */
+/* ------------------------------------------------------------------ */
+
+.lens-section {
+  padding: 120px 24px 0;
+  max-width: 1148px;
+  margin: 0 auto;
+}
+
+.lens-demo {
+  position: relative;
+  min-height: 560px;
+  margin-top: 48px;
+  overflow: hidden;
+  border-radius: 28px;
+}
+
+
+/* Wallpaper with a glossy swoosh and big white type, as in Apple's art. */
+.lens-demo {
+  /* A wash over the wallpaper: lighter in light mode, deeper in dark. */
+  --poster-tint: rgb(255 255 255 / 0.24);
+}
+
+.lens-demo[data-theme='dark'] {
+  --poster-tint: rgb(3 7 30 / 0.48);
+}
+
+.lens-demo__poster {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(var(--poster-tint), var(--poster-tint)), #4b9fd4 url('/glass-wallpaper.svg') center / cover;
+  user-select: none;
+}
+
+.lens-demo__title {
+  position: absolute;
+  top: calc(70px + var(--lens-drop, 0px));
+  left: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  color: #f1f3f6;
+  font-family: var(--display);
+  font-size: clamp(40px, 8vw, 92px);
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  text-shadow: 0 2px 30px rgb(0 0 0 / 0.08);
+  white-space: nowrap;
+}
+
+.playground {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  /* Compact, so the whole scene fits one screen under the nav. */
+  padding: calc(132px + var(--lens-drop, 0px)) 18px 18px;
+  color: var(--lg-fg);
+  pointer-events: none;
+}
+
+.playground__search {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px;
+  grid-column: 1 / -1;
+}
+
+.playground__search > *, .playground__panel {
+  pointer-events: auto;
+}
+
+.playground__search .lg-input {
+  width: min(380px, 100%);
+}
+
+.playground__panel.lg-card, .playground__sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.playground__panel h3, .playground__panel p, .playground__sheet p {
+  margin: 0;
+}
+
+.playground__panel p {
+  color: var(--lg-fg-muted);
+  font-size: 13px;
+}
+
+.playground__rows {
+  display: grid;
+  gap: 10px;
+}
+
+/* A thumb slider and a switch share one line. */
+.playground__inline {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-top: auto;
+}
+
+.playground__inline > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.playground__panel .setting {
+  min-height: 44px;
+}
+
+.playground__panel .mixer {
+  gap: 10px;
+}
+
+/* Actions on the left, the list they sort on the right. */
+.playground__menu-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
+}
+
+.playground__menu-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.playground__list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.playground__list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 14px 6px 6px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--lg-fg) 6%, transparent);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.playground__list small {
+  margin-left: auto;
+  color: var(--lg-fg-muted);
+  font-size: 12px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.playground__swatch {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+}
+
+@media (max-width: 480px) {
+  .playground__menu-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.playground__sheet-trigger, .playground__menu {
+  align-self: flex-start;
+}
+
+/* The open menu is the same clear, liquid glass as its button: lightly
+   frosted so items stay readable, with a bright rim instead of a flat sheet. */
+.lg-menu.lg-glass {
+  --lg-glass-fill: color-mix(in srgb, var(--lg-fill) 55%, transparent);
+  --lg-glass-blur: 12px;
+  --lg-saturate: 1.9;
+  box-shadow:
+    0 18px 44px rgb(0 0 0 / 0.18),
+    inset 0 0 0 0.5px rgb(255 255 255 / 0.6),
+    inset 0 1px 1px rgb(255 255 255 / 0.75),
+    inset 0 -1px 1px rgb(255 255 255 / 0.25);
+}
+
+.playground__menu > .lg-button[data-icon-only] {
+  width: auto;
+  padding-inline: 16px;
+}
+
+.playground__menu .lg-button__icon {
+  width: auto;
+  height: auto;
+}
+
+.playground__menu-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.playground__wide.lg-button {
+  width: 100%;
+  margin-top: auto;
+}
+
+.playground__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.playground__panel .lg-nav, .playground__search .lg-track {
+  --lg-item-w: 0px;
+  max-width: 100%;
+}
+
+.playground__panel .lg-nav {
+  width: 100%;
+}
+
+/* Icons-only tab bar; split, Search sits beside it as a circle its height. */
+.playground__dock {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.playground__dock .lg-nav {
+  flex: 1;
+  min-width: 0;
+}
+
+.playground__dock-search.lg-button {
+  --lg-h: 68px;
+  flex: none;
+}
+
+@media (max-width: 640px) {
+  /* On a phone the blob would sit under the light/dark toggle, so the
+     blob, its title and the cards below all drop beneath it. */
+  .lens-demo {
+    --lens-drop: 48px;
+  }
+
+  .playground {
+    grid-template-columns: minmax(0, 1fr);
+    padding-inline: 16px;
+  }
+
+  /* Single digits need narrow segments, so the selector fits its row. */
+  .playground__panel .setting .lg-track {
+    --lg-item-w: 46px;
+    flex: none;
+  }
+
+  .playground__buttons .lg-button {
+    max-width: 100%;
+  }
+}
+
+.lens-demo__lens.lg-glass {
+  position: absolute;
+  /* Centred from the first paint, before script takes over the position;
+     otherwise a slow load shows it in the corner, then jumps. */
+  top: calc(20px + var(--lens-drop, 0px));
+  left: calc(50% - clamp(100px, 16%, 160px));
+  width: clamp(200px, 32%, 320px);
+  height: 100px;
+  border-radius: 999px;
+  cursor: grab;
+  /* Only lens drags own the gesture; swipes on the poster scroll the page. */
+  touch-action: none;
+  --lg-glass-fill: rgb(255 255 255 / 0.025);
+  --lg-glass-blur: 0px;
+  --lg-saturate: 1;
+  --lg-rim-opacity: 1;
+  --lg-glass-shadow: 0 12px 26px rgb(0 20 80 / 0.09), 0 2px 6px rgb(0 20 80 / 0.06);
+  will-change: transform, scale;
+}
+
+/* Phones: wide enough to hold the whole title, so none of it peeks out. */
+@media (max-width: 560px) {
+  .lens-demo__lens.lg-glass {
+    left: calc(50% - min(125px, 50% - 14px));
+    width: min(250px, calc(100% - 28px));
+  }
+}
+
+/* Keep the fallback's specular edge above its mirrored backdrop. */
+.lens-demo__lens.lg-glass::before {
+  z-index: 2;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.5), inset 0 2px 3px rgb(255 255 255 / 0.22);
+}
+
+.lens-demo__optics {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.lens-demo[data-optics='ready'] .lens-demo__optics {
+  visibility: visible;
+}
+
+.lens-demo[data-optics='ready'] .lens-demo__title {
+  visibility: hidden;
+}
+
+.lens-demo[data-optics='ready'] .lens-demo__lens.lg-glass {
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.lens-demo[data-optics='ready'] .lens-demo__lens::before,
+.lens-demo[data-optics='ready'] .lens-demo__lens::after,
+.lens-demo[data-optics='ready'] .lens-demo__lens > .lg-mirror {
+  display: none;
+}
+
+.lens-demo__lens:active {
+  cursor: grabbing;
+}
+
+/* ------------------------------------------------------------------ */
+/*  Install                                                            */
+/* ------------------------------------------------------------------ */
+
+.install {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 28px;
+  padding: 200px 16px 160px;
+}
+
+.install__command {
+  max-width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 8px 8px 24px;
+  border-radius: 999px;
+  background: var(--tile);
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 16px;
+  letter-spacing: 0;
+}
+
+.install__command code {
+  min-width: 0;
+  white-space: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.install__command > .lg-button {
+  flex: none;
+}
+
+@media (max-width: 480px) {
+  .install__command {
+    width: fit-content;
+    padding-left: 16px;
+    gap: 8px;
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 600px), (hover: none) and (pointer: coarse) {
+  .mock-app .device__feed {
+    overscroll-behavior: auto;
+    touch-action: pan-y;
+  }
+}
+
+.install__snippet {
+  width: min(640px, 100%);
+}
+
+.install__snippet pre {
+  margin: 0;
+  /* Room on the right for the copy button. */
+  padding: 24px 64px 24px 28px;
+  overflow-x: auto;
+  border-radius: 22px;
+  background: var(--tile);
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 14px;
+  line-height: 1.6;
+  letter-spacing: 0;
+}
+
+.install__links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  max-width: 100%;
+}
+
+/* Agent hand-off */
+.agent {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 28px;
+  width: 100%;
+  margin-top: 120px;
+}
+
+.agent__card {
+  width: min(720px, 100%);
+  /* Not clipped: a pressed Copy button swells and leans past the card edge. */
+  border-radius: 22px;
+  background: var(--tile);
+}
+
+.agent__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 12px 12px 20px;
+  border-bottom: 0.5px solid var(--hairline);
+}
+
+.agent__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.agent__prompt {
+  max-height: 340px;
+  margin: 0;
+  padding: 20px 24px 24px;
+  overflow: auto;
+  border-radius: 0 0 22px 22px;
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 13px;
+  line-height: 1.65;
+  letter-spacing: 0;
+  white-space: pre-wrap;
+}
+
+@media (max-width: 560px) {
+  .agent__label {
+    display: none;
+  }
+
+  .agent__bar {
+    justify-content: flex-end;
+  }
+
+  /* A shorter scroll box on phones. Its edges fade, so text scrolling past
+     the bar reads as scrolling, not as being cut off underneath it. Code
+     wraps instead of running off the edge. */
+  .agent__prompt {
+    max-height: 300px;
+    overscroll-behavior: contain;
+    font-size: 12.5px;
+    -webkit-mask-image: linear-gradient(transparent, #000 18px, #000 calc(100% - 28px), transparent);
+    mask-image: linear-gradient(transparent, #000 18px, #000 calc(100% - 28px), transparent);
+  }
+
+  /* Documentation on its own line, npm and GitHub as a pair below. */
+  .install__docs {
+    flex-basis: 100%;
+    text-align: center;
+  }
+
+  .install__snippet pre {
+    max-height: 300px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-mask-image: linear-gradient(#000 calc(100% - 28px), transparent);
+    mask-image: linear-gradient(#000 calc(100% - 28px), transparent);
+    padding: 20px 56px 20px 20px;
+    font-size: 12.5px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/*  Footer                                                             */
+/* ------------------------------------------------------------------ */
+
+.footer {
+  border-top: 0.5px solid var(--hairline);
+  background: var(--page);
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: -0.01em;
+  text-align: center;
+  transition: background-color 400ms ease;
+}
+
+.footer__inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 44px 16px calc(40px + env(safe-area-inset-bottom));
+}
+
+.footer__inner p {
+  margin: 0;
+}
+
+.footer__brand {
+  color: var(--text);
+  font-family: var(--display);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.footer__links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 24px;
+}
+
+.footer__links a {
+  color: var(--text);
+  font-size: 13px;
+  opacity: 0.72;
+  transition: opacity 200ms ease;
+}
+
+.footer__links a:hover {
+  opacity: 1;
+}
+
+.footer__feedback {
+  max-width: 420px;
+  font-size: 13px;
+}
+
+.footer__legal {
+  padding-top: 14px;
+  border-top: 0.5px solid var(--hairline);
+  min-width: min(560px, 100%);
+}
+
+@media (max-width: 640px) {
+  .nav__links,
+  .nav__github {
+    display: none;
+  }
+
+  .nav.lg-glass {
+    --nav-gap: 14px;
+  }
+
+  /* The title and buttons sit nearer the middle of the first screen. */
+  .hero {
+    padding-top: max(112px, 24vh);
+  }
+}
